@@ -1,0 +1,6 @@
+torch==2.3.1
+transformers
+accelerate
+fastapi
+uvicorn
+pillow
