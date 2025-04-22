@@ -1,6 +1,6 @@
 from fastapi import FastAPI
 from pydantic import BaseModel
-from app.model import model_instance
+from model import generate_from_vllm
 
 app = FastAPI()
 
@@ -9,9 +9,9 @@ class PromptRequest(BaseModel):
 
 @app.post("/generate")
 def generate_text(req: PromptRequest):
-    output = model_instance.generate(req.prompt)
+    output = generate_from_vllm(req.prompt)
     return {"response": output}
 
 @app.get("/health")
 def health_check():
-    return {"status": "ok", "model_loaded": model_instance is not None}
+    return {"status": "ok", "model_backend": "vLLM", "model": "Qwen/Qwen2.5-7B-Instruct"}

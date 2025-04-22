@@ -1,0 +1,27 @@
+version: '3.8'
+
+services:
+  vllm:
+    build:
+      context: ./vllm
+    container_name: vllm
+    ports:
+      - "8000:8000"
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+
+  api:
+    build:
+      context: .
+    container_name: qwen-api
+    ports:
+      - "8080:8000"
+    depends_on:
+      - vllm
+    volumes:
+      - ./app:/app
