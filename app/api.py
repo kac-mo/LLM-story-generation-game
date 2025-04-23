@@ -14,4 +14,4 @@ def generate_text(req: PromptRequest):
 
 @app.get("/health")
 def health_check():
-    return {"status": "ok", "model_backend": "vLLM", "model": "Qwen/Qwen2.5-7B-Instruct"}
+    return {"status": "ok", "model_backend": "vLLM", "model": "Qwen/Qwen2.5-1.5B-Instruct"}
