@@ -1,19 +1,20 @@
 import httpx
-from config import SYSTEM_PROMPT, MAX_NEW_TOKENS, TEMPERATURE
+import json
+from config import SYSTEM_PROMPT, TEMPERATURE, MAX_NEW_TOKENS, VLLM_API_URL, MODEL_NAME
 
-def generate_from_vllm(prompt: str) -> str:
-    messages = [
-        {"role": "system", "content": SYSTEM_PROMPT},
-        {"role": "user", "content": prompt}
-    ]
+def generate(prompt: str) -> dict:
     payload = {
-        "model": "Qwen/Qwen2.5-1.5B-Instruct",
-        "messages": messages,
-        "max_tokens": MAX_NEW_TOKENS,
-        "temperature": TEMPERATURE
+        "model": MODEL_NAME,
+        "messages": [
+            {"role": "system", "content": SYSTEM_PROMPT},
+            {"role": "user", "content": prompt}
+        ],
+        "temperature": TEMPERATURE,
+        "max_tokens": MAX_NEW_TOKENS
     }
-
-    response = httpx.post("http://vllm:8000/v1/chat/completions", json=payload, timeout=120)
+    response = httpx.post(VLLM_API_URL, json=payload, timeout=120.0)
     response.raise_for_status()
-
-    return response.json()["choices"][0]["message"]["content"]
+    raw_text = response.json()["choices"][0]["message"]["content"]
+    print("=== RAW TEXT FROM LLM ===")
+    print(raw_text)
+    return json.loads(raw_text)
