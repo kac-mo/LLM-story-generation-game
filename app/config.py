@@ -2,7 +2,7 @@ VLLM_API_URL = "http://vllm:8000/v1/chat/completions"
 MODEL_NAME = "Qwen/Qwen2.5-1.5B-Instruct"
 SYSTEM_PROMPT = "You are a helpful assistant for a murder mystery game. Always return valid JSON."
 TEMPERATURE = 0.9
-MAX_NEW_TOKENS = 512
+MAX_NEW_TOKENS = 2048
 
 SCENARIO_PROMPT = """
 You are generating a murder mystery scenario for a detective game. Your task is to create a plausible, intriguing setup involving a murder. Fill out the following fields in valid JSON format:
@@ -24,21 +24,34 @@ Example:
 Now generate a new scenario. Return only valid JSON.
 """
 
-def build_character_prompt(role: str, scenario: str, murderer_flag: str) -> str:
+def build_innocent_prompt(scenario: str, other_characters: list[str]) -> str:
+    context = ""
+    if other_characters:
+        context = "\n\nPreviously generated characters:\n" + "\n".join(other_characters)
+
     return f"""
-You are generating a {role} character for a murder mystery game. Use the scenario below to make sure the character fits logically into the story. Return only valid JSON with the following fields:
+You are generating an innocent character for a murder mystery game. Use the scenario below and consider other existing characters to ensure logical connections.
+
+Scenario:
+{scenario}
+{context}
+
+Instructions:
+- This character is NOT the murderer.
+- Their testimony should be believable and align with the scene or with other characters' stories.
+- Add subtle details that provide narrative value: a partial alibi, an observation, or something that hints at tension or confusion.
+- They may support, contradict, or conflict with other characters, but must remain innocent.
+
+Return a JSON object with:
 - name
 - occupation
 - age
 - gender
 - testimony
 - visual_description
-- murderer: {murderer_flag}
+- murderer: false
 
-Scenario:
-{scenario}
-
-Example for role="innocent", murderer_flag="false":
+Example:
 
 {{
   "name": "Emily Carter",
@@ -50,20 +63,48 @@ Example for role="innocent", murderer_flag="false":
   "murderer": false
 }}
 
-Example for role="murderer", murderer_flag="true":
+Now generate an innocent character.
+"""
+
+def build_murderer_prompt(scenario: str, other_characters: list[str]) -> str:
+    context = ""
+    if other_characters:
+        context = "\n\nPreviously generated characters:\n" + "\n".join(other_characters)
+
+    return f"""
+You are generating a murderer character for a murder mystery game. Use the scenario below and consider other existing characters to ensure logical connections.
+
+Scenario:
+{scenario}
+{context}
+
+Instructions:
+- This character IS the murderer.
+- Make them stand out subtly: give them a vague or overly perfect testimony, suspicious injuries, odd behavior, or unexplained links to the weapon, location, or time of death.
+- Don't say they're guilty outright — let it show in the gaps, contradictions, or things left unsaid.
+- This character should be believable, not cartoonishly evil.
+
+Return a JSON object with:
+- name
+- occupation
+- age
+- gender
+- testimony
+- visual_description
+- murderer: true
+
+Example:
 
 {{
-  "name": "Derek Holt",
-  "occupation": "Freelance journalist",
-  "age": 35,
+  "name": "Brandon Keller",
+  "occupation": "Local handyman",
+  "age": 39,
   "gender": "male",
-  "testimony": "I was staying at the lighthouse overnight for an article. I didn’t hear anything unusual until the sirens came.",
-  "visual_description": "Tall and lanky with unkempt brown hair. Wearing a damp hoodie and jeans. Nervous demeanor with a bruised knuckle on his right hand.",
+  "testimony": "I came by to fix a broken window around 6 PM. I didn’t see anything unusual. I finished up quickly and left — didn’t even go near the attic.",
+  "visual_description": "Broad-shouldered with a dark flannel shirt speckled with dried paint. His hands are calloused and he avoids eye contact. A fresh scratch runs along his forearm.",
   "murderer": true
 }}
 
-Now generate a {role} character.
+Now generate a murderer character.
 """
-
-
 

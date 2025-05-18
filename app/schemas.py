@@ -1,4 +1,5 @@
 from pydantic import BaseModel
+from typing import List, Optional
 
 class Scenario(BaseModel):
     place: str
@@ -14,3 +15,7 @@ class Character(BaseModel):
     testimony: str
     visual_description: str
     murderer: bool
+
+class CharacterRequest(BaseModel):
+    scenario: Scenario
+    other_characters: Optional[List[Character]] = []
