@@ -2,6 +2,7 @@ using Godot;
 using System;
 using System.Text;
 using System.Text.Json;
+using System.Collections.Generic;
 
 public partial class api_interaction : Control
 {
@@ -11,10 +12,12 @@ public partial class api_interaction : Control
 	private Label _sliderLabel;
 	private bool _isRequestInProgress = false;
 
-	
-	private int _numCharactersToGenerate = 5; // Example: generate 5 characters
+	private int _numCharactersToGenerate = 5;
 	private int _currentRequestIndex = 0;
-
+	private JsonElement _scenarioJson;
+	private List<JsonElement> _generatedCharacters = new();
+	private bool _murdererAlreadyGenerated = false;
+	private Random _rng = new();
 
 	public override void _Ready()
 	{
@@ -27,40 +30,82 @@ public partial class api_interaction : Control
 		_numCharactersToGenerate = (int)_characterSlider.Value;
 		_sliderLabel.Text = $"Amount of characters to generate: {_numCharactersToGenerate}";
 
-
 		_generateButton.Pressed += OnGeneratePressed;
 		_httpRequest.RequestCompleted += OnRequestCompleted;
 	}
-	
+
 	private void OnSliderValueChanged(double value)
 	{
 		_numCharactersToGenerate = (int)value;
 		_sliderLabel.Text = $"Amount of characters to generate: {_numCharactersToGenerate}";
 	}
 
-
 	private void OnGeneratePressed()
 	{
-		GD.Print("Button pressed");
+		GD.Print("[Game] Generate button pressed.");
 		CleanOldCharacterFiles();
 		_currentRequestIndex = 0;
-		SendCharacterRequest(_currentRequestIndex);
+		_generatedCharacters.Clear();
+		_murdererAlreadyGenerated = false;
+		RequestScenario();
 	}
-	
-	private void SendCharacterRequest(int index)
+
+	private void RequestScenario()
 	{
+		GD.Print("[Scenario] Requesting scenario...");
+		string url = "http://localhost:8080/generate_scenario";
+		string[] headers = { "Content-Type: application/json" };
+
+		var error = _httpRequest.Request(url, headers, HttpClient.Method.Post);
+
+		if (error != Error.Ok)
+		{
+			GD.PrintErr("[Scenario] Failed to send scenario request: ", error);
+		}
+	}
+
+	private void RequestCharacter(int index)
+	{
+		if (_scenarioJson.ValueKind != JsonValueKind.Object)
+		{
+			GD.PrintErr("[Character] Scenario not available. Cannot generate character.");
+			return;
+		}
+
 		if (_isRequestInProgress)
 		{
-			GD.PrintErr("Request already in progress. Skipping request ", index);
+			GD.PrintErr("[Character] Request already in progress. Skipping character index ", index);
 			return;
 		}
 
 		_isRequestInProgress = true;
-		
-		string url = "http://localhost:8080/generate";
-		string prompt = "Generate a suspicious character with a fake passport";
-		var jsonData = JsonSerializer.Serialize(new { prompt = prompt });
+
+		string endpoint;
+		double chance = 1.0 / (_numCharactersToGenerate - index);
+		bool shouldBeMurderer = !_murdererAlreadyGenerated && _rng.NextDouble() < chance;
+
+		if (shouldBeMurderer || (!_murdererAlreadyGenerated && index == _numCharactersToGenerate - 1))
+		{
+			endpoint = "generate_murderer";
+			_murdererAlreadyGenerated = true;
+		}
+		else
+		{
+			endpoint = "generate_innocent";
+		}
+
+		string url = $"http://localhost:8080/{endpoint}";
+		var characterPayload = new
+		{
+			scenario = _scenarioJson,
+			others = _generatedCharacters
+		};
+
+		string jsonData = JsonSerializer.Serialize(characterPayload);
 		string[] headers = { "Content-Type: application/json" };
+
+		GD.Print($"[Character] Sending request to: {url}");
+		GD.Print($"[Character] Payload: {jsonData}");
 
 		var error = _httpRequest.Request(
 			url,
@@ -69,67 +114,83 @@ public partial class api_interaction : Control
 			jsonData
 		);
 
-		if (error == Error.Ok)
+		if (error != Error.Ok)
 		{
-			_isRequestInProgress = true;  // Only set to true if request was successfully started
-			GD.Print($"Request {index + 1} started.");
-		}
-		else
-		{
-			GD.PrintErr($"Request {index + 1} failed to start: {error}");
+			GD.PrintErr($"[Character] Failed to start request {index + 1}: {error}");
 		}
 	}
-	
+
 	private void OnRequestCompleted(long result, long responseCode, string[] headers, byte[] body)
 	{
 		_isRequestInProgress = false;
-		
-		if (responseCode == 200)
+
+		string jsonResponse = Encoding.UTF8.GetString(body);
+		GD.Print("[HTTP] Raw response:", jsonResponse);
+
+		if (responseCode != 200)
 		{
-			try
+			GD.PrintErr("[HTTP] Request failed with code: ", responseCode);
+			return;
+		}
+
+		try
+		{
+			var response = JsonSerializer.Deserialize<JsonElement>(jsonResponse);
+
+			if (response.TryGetProperty("place", out _))
 			{
-				string jsonResponse = Encoding.UTF8.GetString(body);
-				GD.Print("Full JSON response: ", jsonResponse);
-				var response = JsonSerializer.Deserialize<JsonElement>(jsonResponse);
+				GD.Print("[Scenario] Received scenario response.");
+				_scenarioJson = response;
 
-				if (response.TryGetProperty("response", out JsonElement generated))
+				SaveScenarioToFile(response);
+				RequestCharacter(_currentRequestIndex);
+				return;
+			}
+
+			if (response.TryGetProperty("name", out _))
+			{
+				GD.Print("[Character] Received character response.");
+				_generatedCharacters.Add(response);
+
+				SaveCharacterToFile(_currentRequestIndex, response.ToString());
+
+				_currentRequestIndex++;
+				if (_currentRequestIndex < _numCharactersToGenerate)
 				{
-					string output = generated.ToString();
-					GD.Print($"Model response for character {_currentRequestIndex + 1}");
-
-					// Save to file
-					SaveCharacterToFile(_currentRequestIndex, output);
-
-					_currentRequestIndex++;
-					
-					if (_currentRequestIndex < _numCharactersToGenerate)
-					{
-						// Queue next request using CallDeferred (avoids re-entry issues)
-						CallDeferred(nameof(SendCharacterRequest), _currentRequestIndex);
-					}
-					else
-					{
-						GD.Print("All characters generated.");
-						
-						GetTree().ChangeSceneToFile("res://character_screen.tscn");
-					}
+					CallDeferred(nameof(RequestCharacter), _currentRequestIndex);
 				}
 				else
 				{
-					GD.Print("Unexpected response format.");
+					GD.Print("[Game] All characters generated.");
+					GetTree().ChangeSceneToFile("res://character_screen.tscn");
 				}
+				return;
 			}
-			catch (Exception ex)
-			{
-				GD.PrintErr("JSON parse error: ", ex.Message);
-			}
+
+			GD.PrintErr("[Character] Unexpected response format.");
 		}
-		else
+		catch (Exception ex)
 		{
-			GD.PrintErr("Request failed. Code: ", responseCode);
+			GD.PrintErr("[HTTP] JSON parse error: ", ex.Message);
 		}
 	}
-	
+
+
+	private void SaveScenarioToFile(JsonElement content)
+	{
+		string filename = "user://scenario.json";
+		try
+		{
+			using var file = FileAccess.Open(filename, FileAccess.ModeFlags.Write);
+			file.StoreString(content.ToString());
+			GD.Print("[Scenario] Saved scenario to ", filename);
+		}
+		catch (Exception ex)
+		{
+			GD.PrintErr("[Scenario] Failed to save: ", ex.Message);
+		}
+	}
+
 	private void SaveCharacterToFile(int index, string content)
 	{
 		string filename = $"user://character_{index + 1}.json";
@@ -137,21 +198,20 @@ public partial class api_interaction : Control
 		{
 			using var file = FileAccess.Open(filename, FileAccess.ModeFlags.Write);
 			file.StoreString(content);
-			GD.Print($"Saved character to {filename}");
+			GD.Print($"[Character] Saved to {filename}");
 		}
 		catch (Exception ex)
 		{
-			GD.PrintErr("Failed to save file: ", ex.Message);
+			GD.PrintErr("[Character] Failed to save: ", ex.Message);
 		}
 	}
-	
+
 	private void CleanOldCharacterFiles()
 	{
-		// Open the user:// directory
 		var dir = DirAccess.Open("user://");
 		if (dir == null)
 		{
-			GD.PrintErr("Could not open user:// directory for cleanup.");
+			GD.PrintErr("[Cleanup] Failed to open user://");
 			return;
 		}
 
@@ -159,18 +219,16 @@ public partial class api_interaction : Control
 		string fileName;
 		while ((fileName = dir.GetNext()) != "")
 		{
-			// skip “.” and “..”
-			if (dir.CurrentIsDir())
-				continue;
+			if (dir.CurrentIsDir()) continue;
 
-			if (fileName.StartsWith("character_") && fileName.EndsWith(".json"))
+			if (fileName.StartsWith("character_") && fileName.EndsWith(".json") || fileName == "scenario.json")
 			{
-				var filePath = $"user://{fileName}";
-				var err = dir.Remove(filePath);
+				string path = $"user://{fileName}";
+				var err = dir.Remove(path);
 				if (err == Error.Ok)
-					GD.Print($"Deleted old file {filePath}");
+					GD.Print($"[Cleanup] Deleted {path}");
 				else
-					GD.PrintErr($"Failed to delete {filePath}: {err}");
+					GD.PrintErr($"[Cleanup] Failed to delete {path}: {err}");
 			}
 		}
 		dir.ListDirEnd();

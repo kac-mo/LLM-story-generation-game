@@ -2,6 +2,7 @@ using Godot;
 using System;
 using System.Collections.Generic;
 using System.Text.Json;
+using System.Text;
 
 public class CharacterData
 {
@@ -22,7 +23,6 @@ public class ScenarioData
 	public string description { get; set; }
 }
 
-
 public partial class CharacterScreen : Control
 {
 	private RichTextLabel _characterText;
@@ -36,11 +36,11 @@ public partial class CharacterScreen : Control
 	private PopupPanel _guessPopup;
 	private OptionButton _guessOption;
 	private Button _confirmGuessButton;
-	
+
 	private List<CharacterData> _characterDescriptions = new();
 	private int _currentIndex = 0;
-	
 	private List<bool> _isMurdererList = new();
+	private ScenarioData _scenarioData;
 
 	public override void _Ready()
 	{
@@ -55,15 +55,34 @@ public partial class CharacterScreen : Control
 		_guessPopup = GetNode<PopupPanel>("GuessPopup");
 		_guessOption = _guessPopup.GetNode<OptionButton>("VBoxContainer/GuessOption");
 		_confirmGuessButton = _guessPopup.GetNode<Button>("VBoxContainer/ConfirmGuessButton");
-		
+
 		_scenarioButton.Pressed += OnScenarioButtonPressed;
 		_leftButton.Pressed += OnLeftPressed;
 		_rightButton.Pressed += OnRightPressed;
 		_guessButton.Pressed += OnGuessPressed;
 		_confirmGuessButton.Pressed += OnConfirmGuessPressed;
 
+		LoadScenario();
 		LoadCharacterFiles();
 		DisplayCurrentCharacter();
+	}
+
+	private void LoadScenario()
+	{
+		string filePath = "user://scenario.json";
+		try
+		{
+			if (FileAccess.FileExists(filePath))
+			{
+				using var file = FileAccess.Open(filePath, FileAccess.ModeFlags.Read);
+				string content = file.GetAsText();
+				_scenarioData = JsonSerializer.Deserialize<ScenarioData>(content);
+			}
+		}
+		catch (Exception e)
+		{
+			GD.PrintErr("Error loading scenario.json: ", e.Message);
+		}
 	}
 
 	private void LoadCharacterFiles()
@@ -92,7 +111,7 @@ public partial class CharacterScreen : Control
 					if (character != null)
 					{
 						_characterDescriptions.Add(character);
-						_isMurdererList.Add(character.murderer); // Store murderer flag separately
+						_isMurdererList.Add(character.murderer);
 					}
 				}
 				catch (Exception e)
@@ -112,7 +131,7 @@ public partial class CharacterScreen : Control
 			CreateCharacterButtons();
 		}
 	}
-	
+
 	private void DisplayCurrentCharacter()
 	{
 		if (_characterDescriptions.Count == 0 || _currentIndex >= _characterDescriptions.Count)
@@ -120,19 +139,19 @@ public partial class CharacterScreen : Control
 			_characterText.Text = "No character data available.";
 			return;
 		}
-		
+
 		var character = _characterDescriptions[_currentIndex];
-		
+
 		string display = $"Name:\n{character.name}\n\n"
-					  + $"Occupation:\n{character.occupation}\n\n"
-					  + $"Age:\n{character.age}\n\n"
-					  + $"Gender:\n{character.gender}\n\n"
-					  + $"Visual Description:\n{character.visual_description}\n\n"
-					  + $"Testimony:\n{character.testimony}\n\n";
-					
+						+ $"Occupation:\n{character.occupation}\n\n"
+						+ $"Age:\n{character.age}\n\n"
+						+ $"Gender:\n{character.gender}\n\n"
+						+ $"Visual Description:\n{character.visual_description}\n\n"
+						+ $"Testimony:\n{character.testimony}\n\n";
+
 		_characterText.Text = display;
 	}
-	
+
 	private void OnLeftPressed()
 	{
 		if (_characterDescriptions.Count == 0) return;
@@ -148,73 +167,50 @@ public partial class CharacterScreen : Control
 		_currentIndex = (_currentIndex + 1) % _characterDescriptions.Count;
 		DisplayCurrentCharacter();
 	}
-	
+
 	private void CreateCharacterButtons()
 	{
 		foreach (var child in _characterSelect.GetChildren())
 		{
 			child.QueueFree();
 		}
-		
+
 		for (int i = 0; i < _characterDescriptions.Count; i++)
 		{
-			int index = i; // capture index for closure
+			int index = i;
 			var button = new Button
 			{
 				Text = (i + 1).ToString(),
 				CustomMinimumSize = new Vector2(40, 40)
 			};
-			
+
 			button.Pressed += () =>
 			{
 				_currentIndex = index;
 				DisplayCurrentCharacter();
 			};
-			
+
 			_characterSelect.AddChild(button);
 		}
 	}
-	
+
 	private void OnScenarioButtonPressed()
 	{
-		string filePath = "user://scenario.json";
-		try
+		if (_scenarioData == null)
 		{
-			if (!FileAccess.FileExists(filePath))
-			{
-				GD.PrintErr("Scenario file not found.");
-				_scenarioText.Text = "Scenario data is missing.";
-				_scenarioPopup.PopupCentered();
-				return;
-			}
-
-			using var file = FileAccess.Open(filePath, FileAccess.ModeFlags.Read);
-			string content = file.GetAsText();
-
-			var scenario = JsonSerializer.Deserialize<ScenarioData>(content);
-			if (scenario != null)
-			{
-				string scenarioText = $"Crime Scene:\n{scenario.place}\n\n"
-									+ $"Murder Weapon:\n{scenario.tool}\n\n"
-									+ $"Time of Death:\n{scenario.time_of_death}\n\n"
-									+ $"Description:\n{scenario.description}\n\n";
-				
-				_scenarioText.Text = scenarioText;
-			}
-			else
-			{
-				_scenarioText.Text = "Failed to load scenario.";
-			}
+			_scenarioText.Text = "Scenario data is missing.";
 		}
-		catch (Exception e)
+		else
 		{
-			GD.PrintErr("Error reading scenario: ", e.Message);
-			_scenarioText.Text = "Error loading scenario.";
+			_scenarioText.Text = $"Crime Scene:\n{_scenarioData.place}\n\n"
+								+ $"Murder Weapon:\n{_scenarioData.tool}\n\n"
+								+ $"Time of Death:\n{_scenarioData.time_of_death}\n\n"
+								+ $"Description:\n{_scenarioData.description}\n\n";
 		}
 
 		_scenarioPopup.PopupCentered();
 	}
-	
+
 	private void OnGuessPressed()
 	{
 		_guessOption.Clear();
@@ -226,7 +222,7 @@ public partial class CharacterScreen : Control
 
 		_guessPopup.PopupCentered();
 	}
-	
+
 	private void OnConfirmGuessPressed()
 	{
 		int selected = _guessOption.GetSelectedId();
@@ -245,14 +241,12 @@ public partial class CharacterScreen : Control
 			ShowMessage("Wrong guess. Try again!");
 		}
 	}
-	
+
 	private void ShowMessage(string text)
 	{
-		// Display message in a popup or label
 		var popup = new AcceptDialog();
 		AddChild(popup);
 		popup.DialogText = text;
 		popup.PopupCentered();
 	}
-
 }
