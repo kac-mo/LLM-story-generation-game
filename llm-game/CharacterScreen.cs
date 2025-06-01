@@ -8,7 +8,7 @@ public class CharacterData
 {
 	public string name { get; set; }
 	public string occupation { get; set; }
-	public string age { get; set; }
+	public int age { get; set; } 
 	public string gender { get; set; }
 	public string testimony { get; set; }
 	public string visual_description { get; set; }
@@ -36,6 +36,11 @@ public partial class CharacterScreen : Control
 	private PopupPanel _guessPopup;
 	private OptionButton _guessOption;
 	private Button _confirmGuessButton;
+	private PopupPanel _resultPopup;
+	private Label _resultLabel;
+	private Button _returnButton;
+	private Button _replayButton;
+
 
 	private List<CharacterData> _characterDescriptions = new();
 	private int _currentIndex = 0;
@@ -55,6 +60,14 @@ public partial class CharacterScreen : Control
 		_guessPopup = GetNode<PopupPanel>("GuessPopup");
 		_guessOption = _guessPopup.GetNode<OptionButton>("VBoxContainer/GuessOption");
 		_confirmGuessButton = _guessPopup.GetNode<Button>("VBoxContainer/ConfirmGuessButton");
+		_resultPopup = GetNode<PopupPanel>("ResultPopup");
+		_resultLabel = _resultPopup.GetNode<Label>("VBoxContainer/ResultLabel");
+		_returnButton = _resultPopup.GetNode<Button>("VBoxContainer/HBoxContainer/ReturnButton");
+		_replayButton = _resultPopup.GetNode<Button>("VBoxContainer/HBoxContainer/ReplayButton");
+
+		_returnButton.Pressed += OnReturnToMenu;
+		_replayButton.Pressed += OnPlayAgain;
+
 
 		_scenarioButton.Pressed += OnScenarioButtonPressed;
 		_leftButton.Pressed += OnLeftPressed;
@@ -62,9 +75,42 @@ public partial class CharacterScreen : Control
 		_guessButton.Pressed += OnGuessPressed;
 		_confirmGuessButton.Pressed += OnConfirmGuessPressed;
 
-		LoadScenario();
-		LoadCharacterFiles();
+		try
+		{
+			var globalState = GetNode<Node>("/root/GlobalState");
+			string scenarioRaw = globalState.Call("get_scenario").AsString();
+
+
+			_scenarioData = JsonSerializer.Deserialize<ScenarioData>(scenarioRaw);
+		}
+		catch (Exception e)
+		{
+			GD.PrintErr("[GlobalLoad] Failed to parse scenario: ", e.Message);
+		}
+
+		try
+		{
+			var globalState = GetNode("/root/GlobalState");
+			var rawCharacters = globalState.Call("get_characters").AsGodotArray();
+
+
+			foreach (var entry in rawCharacters)
+			{
+				var parsed = JsonSerializer.Deserialize<CharacterData>(entry.ToString());
+				if (parsed != null)
+				{
+					_characterDescriptions.Add(parsed);
+					_isMurdererList.Add(parsed.murderer);
+				}
+			}
+		}
+		catch (Exception e)
+		{
+			GD.PrintErr("[GlobalLoad] Failed to load character list: ", e.Message);
+		}
+
 		DisplayCurrentCharacter();
+		CreateCharacterButtons();
 	}
 
 	private void LoadScenario()
@@ -217,8 +263,10 @@ public partial class CharacterScreen : Control
 
 		for (int i = 0; i < _characterDescriptions.Count; i++)
 		{
-			_guessOption.AddItem($"Character {i + 1}");
+			string name = _characterDescriptions[i].name ?? $"Unknown {i + 1}";
+			_guessOption.AddItem(name, i);
 		}
+
 
 		_guessPopup.PopupCentered();
 	}
@@ -232,7 +280,7 @@ public partial class CharacterScreen : Control
 		{
 			GD.Print("Correct! You found the murderer.");
 			_guessPopup.Hide();
-			ShowMessage("Correct! You found the murderer.");
+			ShowVictoryPopup("Correct! You found the murderer.");
 		}
 		else
 		{
@@ -240,7 +288,15 @@ public partial class CharacterScreen : Control
 			_guessPopup.Hide();
 			ShowMessage("Wrong guess. Try again!");
 		}
+
 	}
+	
+	private void ShowVictoryPopup(string message)
+	{
+		_resultLabel.Text = message;
+		_resultPopup.PopupCentered();
+	}
+
 
 	private void ShowMessage(string text)
 	{
@@ -249,4 +305,21 @@ public partial class CharacterScreen : Control
 		popup.DialogText = text;
 		popup.PopupCentered();
 	}
+	
+	private void OnReturnToMenu()
+	{
+		GetTree().ChangeSceneToFile("res://main_menu.tscn");
+	}
+
+	private void OnPlayAgain()
+	{
+		GD.Print("[UI] Play Again pressed.");
+
+		var resultPopup = GetNode<PopupPanel>("ResultPopup");
+		resultPopup.Hide();
+
+		var apiScene = GetTree().Root.GetNode("api_interaction");
+		apiScene.Call("StartNewGame");
+	}
+
 }

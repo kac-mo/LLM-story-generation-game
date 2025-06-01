@@ -95,13 +95,23 @@ public partial class api_interaction : Control
 		}
 
 		string url = $"http://localhost:8080/{endpoint}";
+		var otherJsonObjects = new List<Dictionary<string, object>>();
+		foreach (var element in _generatedCharacters)
+		{
+			var dict = JsonSerializer.Deserialize<Dictionary<string, object>>(element.ToString());
+			if (dict != null)
+				otherJsonObjects.Add(dict);
+		}
+
 		var characterPayload = new
 		{
-			scenario = _scenarioJson,
-			others = _generatedCharacters
+			scenario = JsonSerializer.Deserialize<Dictionary<string, object>>(_scenarioJson.ToString()),
+			other_characters = otherJsonObjects
 		};
 
+
 		string jsonData = JsonSerializer.Serialize(characterPayload);
+
 		string[] headers = { "Content-Type: application/json" };
 
 		GD.Print($"[Character] Sending request to: {url}");
@@ -136,23 +146,29 @@ public partial class api_interaction : Control
 		try
 		{
 			var response = JsonSerializer.Deserialize<JsonElement>(jsonResponse);
+			var globalState = GetNode("/root/GlobalState");
 
+			// Scenario response
 			if (response.TryGetProperty("place", out _))
 			{
 				GD.Print("[Scenario] Received scenario response.");
 				_scenarioJson = response;
 
-				SaveScenarioToFile(response);
+				string scenarioText = JsonSerializer.Serialize(_scenarioJson);
+				globalState.Call("set_scenario", scenarioText);
+
 				RequestCharacter(_currentRequestIndex);
 				return;
 			}
 
+			// Character response
 			if (response.TryGetProperty("name", out _))
 			{
 				GD.Print("[Character] Received character response.");
 				_generatedCharacters.Add(response);
 
-				SaveCharacterToFile(_currentRequestIndex, response.ToString());
+				string characterText = JsonSerializer.Serialize(response);
+				globalState.Call("add_character", characterText);
 
 				_currentRequestIndex++;
 				if (_currentRequestIndex < _numCharactersToGenerate)
@@ -174,6 +190,8 @@ public partial class api_interaction : Control
 			GD.PrintErr("[HTTP] JSON parse error: ", ex.Message);
 		}
 	}
+
+
 
 
 	private void SaveScenarioToFile(JsonElement content)
@@ -233,4 +251,11 @@ public partial class api_interaction : Control
 		}
 		dir.ListDirEnd();
 	}
+	
+	public void StartNewGame()
+	{
+		GD.Print("[Game] Restarting with same character count.");
+		CallDeferred(nameof(OnGeneratePressed));
+	}
+
 }

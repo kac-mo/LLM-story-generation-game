@@ -123,3 +123,28 @@ layout_mode = 2
 [node name="ConfirmGuessButton" type="Button" parent="GuessPopup/VBoxContainer"]
 layout_mode = 2
 text = "Confirm guess"
+
+[node name="ResultPopup" type="PopupPanel" parent="."]
+
+[node name="VBoxContainer" type="VBoxContainer" parent="ResultPopup"]
+offset_left = 4.0
+offset_top = 4.0
+offset_right = 226.0
+offset_bottom = 96.0
+alignment = 1
+
+[node name="ResultLabel" type="Label" parent="ResultPopup/VBoxContainer"]
+layout_mode = 2
+horizontal_alignment = 1
+
+[node name="HBoxContainer" type="HBoxContainer" parent="ResultPopup/VBoxContainer"]
+layout_mode = 2
+alignment = 1
+
+[node name="ReturnButton" type="Button" parent="ResultPopup/VBoxContainer/HBoxContainer"]
+layout_mode = 2
+text = "Return to Menu"
+
+[node name="ReplayButton" type="Button" parent="ResultPopup/VBoxContainer/HBoxContainer"]
+layout_mode = 2
+text = "Play Again"
