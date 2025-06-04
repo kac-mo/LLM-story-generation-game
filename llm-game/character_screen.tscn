@@ -1,6 +1,8 @@
-[gd_scene load_steps=2 format=3 uid="uid://fo0lnjn1jxhu"]
+[gd_scene load_steps=4 format=3 uid="uid://fo0lnjn1jxhu"]
 
+[ext_resource type="Theme" uid="uid://miq06qdyqlb" path="res://lab.tres" id="1_cyn6g"]
 [ext_resource type="Script" uid="uid://48l3t0hay3i4" path="res://CharacterScreen.cs" id="1_yoeql"]
+[ext_resource type="Texture2D" uid="uid://bkp2xdu21q2l6" path="res://background.jpg" id="3_jco21"]
 
 [node name="CharacterScreen" type="Control"]
 layout_mode = 3
@@ -9,15 +11,25 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+theme = ExtResource("1_cyn6g")
 script = ExtResource("1_yoeql")
+
+[node name="Background" type="TextureRect" parent="."]
+offset_top = -1.0
+offset_right = 1152.0
+offset_bottom = 649.0
+texture = ExtResource("3_jco21")
+expand_mode = 1
+stretch_mode = 5
 
 [node name="LeftButton" type="Button" parent="."]
 layout_mode = 1
 anchors_preset = 4
 anchor_top = 0.5
 anchor_bottom = 0.5
+offset_left = 30.0
 offset_top = -25.0
-offset_right = 100.0
+offset_right = 130.0
 offset_bottom = 25.0
 grow_vertical = 2
 text = "Previous"
@@ -29,8 +41,9 @@ anchor_left = 1.0
 anchor_top = 0.5
 anchor_right = 1.0
 anchor_bottom = 0.5
-offset_left = -100.0
+offset_left = -132.0
 offset_top = -25.0
+offset_right = -32.0
 offset_bottom = 25.0
 grow_horizontal = 0
 grow_vertical = 2
@@ -38,13 +51,18 @@ text = "Next"
 
 [node name="CharacterText" type="RichTextLabel" parent="."]
 layout_mode = 1
-anchors_preset = 5
+anchors_preset = 8
 anchor_left = 0.5
+anchor_top = 0.5
 anchor_right = 0.5
-offset_left = -350.0
-offset_right = 350.0
-offset_bottom = 500.0
+anchor_bottom = 0.5
+offset_left = -267.0
+offset_top = -294.0
+offset_right = 278.0
+offset_bottom = 176.0
 grow_horizontal = 2
+grow_vertical = 2
+theme_override_font_sizes/normal_font_size = 20
 
 [node name="CharacterSelect" type="HBoxContainer" parent="."]
 layout_mode = 1
@@ -54,8 +72,9 @@ anchor_top = 1.0
 anchor_right = 0.5
 anchor_bottom = 1.0
 offset_left = -250.0
-offset_top = -70.0
+offset_top = -100.0
 offset_right = 250.0
+offset_bottom = -30.0
 grow_horizontal = 2
 grow_vertical = 0
 alignment = 1
@@ -67,8 +86,10 @@ anchor_left = 1.0
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -150.0
-offset_top = -100.0
+offset_left = -180.0
+offset_top = -130.0
+offset_right = -30.0
+offset_bottom = -30.0
 grow_horizontal = 0
 grow_vertical = 0
 text = "Scenario"
@@ -83,18 +104,22 @@ offset_left = 4.0
 offset_top = 4.0
 offset_right = 596.0
 offset_bottom = 496.0
+theme_override_font_sizes/normal_font_size = 20
 
 [node name="GuessButton" type="Button" parent="."]
 layout_mode = 1
 anchors_preset = 2
 anchor_top = 1.0
 anchor_bottom = 1.0
-offset_top = -100.0
-offset_right = 150.0
+offset_left = 30.0
+offset_top = -130.0
+offset_right = 180.0
+offset_bottom = -30.0
 grow_vertical = 0
 text = "Guess"
 
 [node name="GuessPopup" type="PopupPanel" parent="."]
+transparent_bg = false
 position = Vector2i(426, 174)
 size = Vector2i(300, 300)
 
@@ -104,10 +129,10 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = 4.0
-offset_top = 4.0
-offset_right = 296.0
-offset_bottom = 296.0
+offset_left = -146.0
+offset_top = -146.0
+offset_right = 146.0
+offset_bottom = 146.0
 grow_horizontal = 2
 grow_vertical = 2
 size_flags_horizontal = 4
@@ -125,11 +150,12 @@ layout_mode = 2
 text = "Confirm guess"
 
 [node name="ResultPopup" type="PopupPanel" parent="."]
+transparent_bg = false
 
 [node name="VBoxContainer" type="VBoxContainer" parent="ResultPopup"]
 offset_left = 4.0
 offset_top = 4.0
-offset_right = 226.0
+offset_right = 250.0
 offset_bottom = 96.0
 alignment = 1
 

@@ -18,7 +18,12 @@ config/icon="res://icon.svg"
 [autoload]
 
 GlobalState="*res://GlobalState.gd"
+BackgroundMusic="*res://background_music.tscn"
 
 [dotnet]
 
 project/assembly_name="LLM game"
+
+[gui]
+
+theme/custom_font="uid://bpevhn1xg1dmk"

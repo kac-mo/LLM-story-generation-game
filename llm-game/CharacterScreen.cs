@@ -313,13 +313,7 @@ public partial class CharacterScreen : Control
 
 	private void OnPlayAgain()
 	{
-		GD.Print("[UI] Play Again pressed.");
-
-		var resultPopup = GetNode<PopupPanel>("ResultPopup");
-		resultPopup.Hide();
-
-		var apiScene = GetTree().Root.GetNode("api_interaction");
-		apiScene.Call("StartNewGame");
+		GetTree().ChangeSceneToFile("res://api_testing.tscn");
 	}
 
 }

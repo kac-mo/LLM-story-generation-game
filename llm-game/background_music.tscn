@@ -1,0 +1,9 @@
+[gd_scene load_steps=2 format=3 uid="uid://dfxbtl1buljhn"]
+
+[ext_resource type="AudioStream" uid="uid://b7ebugp4u7mix" path="res://Private Investigator.mp3" id="1_4m5bw"]
+
+[node name="AudioStreamPlayer2D" type="AudioStreamPlayer2D"]
+stream = ExtResource("1_4m5bw")
+volume_db = -12.727
+autoplay = true
+parameters/looping = true

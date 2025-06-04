@@ -1,5 +1,5 @@
 VLLM_API_URL = "http://vllm:8000/v1/chat/completions"
-MODEL_NAME = "Qwen/Qwen2.5-1.5B-Instruct"
+MODEL_NAME = "Qwen/Qwen2.5-7B-Instruct"
 
 TEMPERATURE = 0.9
 MAX_NEW_TOKENS = 2048

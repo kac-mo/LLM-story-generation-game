@@ -1,6 +1,8 @@
-[gd_scene load_steps=2 format=3 uid="uid://di6nbyq13lo6e"]
+[gd_scene load_steps=4 format=3 uid="uid://di6nbyq13lo6e"]
 
 [ext_resource type="Script" uid="uid://d1fj4don8eytp" path="res://api_interaction.cs" id="1_3kk5c"]
+[ext_resource type="Theme" uid="uid://miq06qdyqlb" path="res://lab.tres" id="1_hmw0h"]
+[ext_resource type="Texture2D" uid="uid://bkp2xdu21q2l6" path="res://background.jpg" id="3_vdk7h"]
 
 [node name="Control" type="Control"]
 layout_mode = 3
@@ -9,7 +11,16 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+theme = ExtResource("1_hmw0h")
 script = ExtResource("1_3kk5c")
+
+[node name="Background" type="TextureRect" parent="."]
+offset_top = -1.0
+offset_right = 1152.0
+offset_bottom = 649.0
+texture = ExtResource("3_vdk7h")
+expand_mode = 1
+stretch_mode = 5
 
 [node name="GenerateButton" type="Button" parent="."]
 layout_mode = 1
@@ -19,8 +30,9 @@ anchor_top = 1.0
 anchor_right = 0.5
 anchor_bottom = 1.0
 offset_left = -100.5
-offset_top = -115.0
+offset_top = -285.0
 offset_right = 100.5
+offset_bottom = -170.0
 grow_horizontal = 2
 grow_vertical = 0
 text = "Generate characters and scenario"
@@ -51,3 +63,35 @@ layout_mode = 2
 min_value = 5.0
 max_value = 10.0
 value = 5.0
+
+[node name="CharacterProgressBar" type="ProgressBar" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -250.0
+offset_top = 260.0
+offset_right = 250.0
+offset_bottom = 290.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="ProgressLabel" type="Label" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -200.0
+offset_top = 209.0
+offset_right = 200.0
+offset_bottom = 259.0
+grow_horizontal = 2
+grow_vertical = 2
+horizontal_alignment = 1
+vertical_alignment = 1

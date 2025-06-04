@@ -11,6 +11,8 @@ public partial class api_interaction : Control
 	private HSlider _characterSlider;
 	private Label _sliderLabel;
 	private bool _isRequestInProgress = false;
+	private ProgressBar _progressBar;
+	private Label _progressLabel;
 
 	private int _numCharactersToGenerate = 5;
 	private int _currentRequestIndex = 0;
@@ -25,6 +27,8 @@ public partial class api_interaction : Control
 		_generateButton = GetNode<Button>("GenerateButton");
 		_characterSlider = GetNode<HSlider>("CharacterSliderContainer/CharacterSlider");
 		_sliderLabel = GetNode<Label>("CharacterSliderContainer/SliderLabel");
+		_progressBar = GetNode<ProgressBar>("CharacterProgressBar");
+		_progressLabel = GetNode<Label>("ProgressLabel");
 
 		_characterSlider.ValueChanged += OnSliderValueChanged;
 		_numCharactersToGenerate = (int)_characterSlider.Value;
@@ -32,22 +36,36 @@ public partial class api_interaction : Control
 
 		_generateButton.Pressed += OnGeneratePressed;
 		_httpRequest.RequestCompleted += OnRequestCompleted;
+		
+		_progressBar.MaxValue = _numCharactersToGenerate;
+		_progressBar.Value = 0;
+		_progressLabel.Text = $"0 / {_numCharactersToGenerate} characters generated";
+		_progressBar.Visible = false;
+		_progressLabel.Visible = false;
+		_characterSlider.Visible = true;
 	}
 
 	private void OnSliderValueChanged(double value)
 	{
 		_numCharactersToGenerate = (int)value;
 		_sliderLabel.Text = $"Amount of characters to generate: {_numCharactersToGenerate}";
+		
+		_progressBar.MaxValue = _numCharactersToGenerate;
+		_progressBar.Value = 0;
+		_progressLabel.Text = $"0 / {_numCharactersToGenerate} characters generated";
 	}
 
 	private void OnGeneratePressed()
 	{
+		_progressBar.Visible = true;
+		_progressLabel.Visible = true;
 		GD.Print("[Game] Generate button pressed.");
 		CleanOldCharacterFiles();
 		_currentRequestIndex = 0;
 		_generatedCharacters.Clear();
 		_murdererAlreadyGenerated = false;
 		RequestScenario();
+		_characterSlider.Visible = false;
 	}
 
 	private void RequestScenario()
@@ -171,6 +189,10 @@ public partial class api_interaction : Control
 				globalState.Call("add_character", characterText);
 
 				_currentRequestIndex++;
+				
+				_progressBar.Value = _currentRequestIndex;
+				_progressLabel.Text = $"{_currentRequestIndex} / {_numCharactersToGenerate} characters generated";
+
 				if (_currentRequestIndex < _numCharactersToGenerate)
 				{
 					CallDeferred(nameof(RequestCharacter), _currentRequestIndex);
