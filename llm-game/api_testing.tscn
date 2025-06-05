@@ -15,6 +15,7 @@ theme = ExtResource("1_hmw0h")
 script = ExtResource("1_3kk5c")
 
 [node name="Background" type="TextureRect" parent="."]
+layout_mode = 0
 offset_top = -1.0
 offset_right = 1152.0
 offset_bottom = 649.0

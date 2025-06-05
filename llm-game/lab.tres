@@ -1,6 +1,5 @@
-[gd_resource type="Theme" load_steps=17 format=3 uid="uid://miq06qdyqlb"]
+[gd_resource type="Theme" load_steps=16 format=3 uid="uid://miq06qdyqlb"]
 
-[ext_resource type="FontFile" uid="uid://bpevhn1xg1dmk" path="res://GovtAgentBB.ttf" id="1_u3be8"]
 [ext_resource type="FontFile" uid="uid://dpq7devi1js58" path="res://noir-regular.otf" id="2_sn7cp"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_4b4gg"]
@@ -169,7 +168,7 @@ Button/styles/hover = SubResource("StyleBoxFlat_4b4gg")
 Button/styles/normal = SubResource("StyleBoxFlat_l51yu")
 Button/styles/pressed = SubResource("StyleBoxFlat_e7ejt")
 LeftStaminaBar/base_type = &"ProgressBar"
-LeftStaminaBar/fonts/font = ExtResource("1_u3be8")
+LeftStaminaBar/fonts/font = ExtResource("2_sn7cp")
 LeftStaminaBar/styles/background = SubResource("StyleBoxFlat_ywrjj")
 LeftStaminaBar/styles/fill = SubResource("StyleBoxFlat_tyerd")
 Panel/styles/panel = SubResource("StyleBoxFlat_ulcur")
