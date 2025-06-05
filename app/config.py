@@ -1,3 +1,9 @@
+USE_OPENAI = True # Set to False to use VLLM instead of OpenAI
+
+OPENAI_API_KEY = ""
+OPENAI_API_URL = "https://api.openai.com/v1/chat/completions"
+OPENAI_MODEL_NAME = "gpt-4o"
+
 VLLM_API_URL = "http://vllm:8000/v1/chat/completions"
 MODEL_NAME = "Qwen/Qwen2.5-7B-Instruct"
 
@@ -13,7 +19,7 @@ SYSTEM_PROMPT = (
 )
 
 SCENARIO_PROMPT = """
-You are generating a murder mystery scenario for a detective-style game where players must deduce which character is the murderer. The story revolves around a suspicious death that has occurred under unusual or dramatic circumstances. Your goal is to generate a plausible, immersive, and intriguing murder setup with enough specific details to allow future characters to reference them in their testimonies or visual descriptions.
+You are generating a murder mystery scenario for a detective-style game where players must d  educe which character is the murderer. The story revolves around a suspicious death that has occurred under unusual or dramatic circumstances. Your goal is to generate a plausible, immersive, and intriguing murder setup with enough specific details to allow future characters to reference them in their testimonies or visual descriptions.
 
 Respond only with valid JSON. Include the following fields:
 
